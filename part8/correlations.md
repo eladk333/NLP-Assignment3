@@ -6,6 +6,7 @@ with few distinct values (or a constant), ρ rests on a handful of pairs or is u
 | ROUGE-2 F | 18 | 0.38 | 0.25 | -0.17 |
 | ROUGE-L F | 18 | 0.50 | 0.41 | -0.01 |
 | ROUGE-W F | 19 | 0.50 | 0.39 | 0.01 |
+| set-matched ROUGE-L F | 19 | 0.47 | 0.38 | -0.08 |
 | set-matched ROUGE-L recall | 19 | 0.51 | 0.34 | -0.09 |
 | validation: with text → span | 1 | nan | nan | nan |
 | validation: no text → span | 5 | 0.06 | -0.20 | 0.07 |

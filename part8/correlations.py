@@ -49,6 +49,7 @@ if __name__ == "__main__":
         "ROUGE-2 F": [rouge[i]["R2"]["f"] for i in ids],
         "ROUGE-L F": [rouge[i]["RL"]["f"] for i in ids],
         "ROUGE-W F": [rouge[i]["RW"]["f"] for i in ids],
+        "set-matched ROUGE-L F": [rouge[i]["matched_RL"]["f"] for i in ids],
         "set-matched ROUGE-L recall": [rouge[i]["matched_RL"]["r"] for i in ids],
         "validation: with text → span": [mean(o["with_text"]["vs_span"]["match"] for o in val[i]) for i in ids],
         "validation: no text → span": [mean(o["no_text"]["vs_span"]["match"] for o in val[i]) for i in ids],
