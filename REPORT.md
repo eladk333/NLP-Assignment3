@@ -549,4 +549,4 @@ Manual annotation and evaluation took far longer (_TODO: hours_).
 - for subtle qualities (naturalness, vagueness, usefulness);
 - for anything that needs a reference set (coverage).
 
-**Can it replace human evaluation?** For coarse correctness on a large set, mostly yes, provided it is calibrated on a human sample. For quality and completeness, no. In our study, the 4 questions we rejected on the 20 gold pairs (vague, contorted, or misreading the text) were all accepted by validation, and all but one by the judge.
+**Can it replace human evaluation?** For coarse correctness on a large set, mostly yes, provided it is calibrated on a human sample. For quality and completeness, no. In our study, the 4 questions we rejected on the 20 gold pairs (vague, contorted, or misreading the text) were all accepted by validation and all labelled CONSISTENT by the judge, which gave only one of them a fluency below 3.
