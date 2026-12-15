@@ -25,7 +25,7 @@
 - **Validation, judge and human agree on answer-correctness** (96–100%). They only differ on a handful of edge cases, and those edge cases are where the methods differ in kind:
   - Validation *does* the task, so it catches id 85 ("Whose estate was Nohant?"), which the judge approves.
   - The judge *reads* the question, so it flags ambiguity (id 91) that validation passes.
-  - The judge sometimes contradicts its own stated reason (ids 3, 11).
+  - The judge sometimes contradicts its own stated reason (id 3).
 - **Quality beyond correctness is where humans add most:** naturalness, vagueness, subtle misreadings, and above all *coverage*.
   - The model's sets are slightly smaller than ours, because it merges facts and misses inference questions (id 65).
   - Per-question metrics, automatic or LLM, cannot see a question that was never asked.
