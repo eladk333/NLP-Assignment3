@@ -6,7 +6,7 @@ one to part2/generations.jsonl. The SQuAD `questions` field is never shown to th
 Usage: python part2/generate.py [variant ...]      (default: all)
        python part2/generate.py --final <variant>
 """
-import shutil
+import re
 import sys
 from pathlib import Path
 
@@ -83,9 +83,15 @@ def parse(name, reply):
     if name == "facts":
         try:
             return [q.strip() for q in parse_json(reply)["questions"] if q.strip()]
-        except Exception:
-            return []  # counted as a failure; reported in NOTES
-    return [l.strip().lstrip("-*0123456789. ").strip() for l in reply.splitlines() if l.strip().rstrip(":").endswith("?")]
+        except Exception as e:
+            print(f"warning: unparseable JSON reply ({e}); pair gets no questions", file=sys.stderr)
+            return []
+    out = []
+    for l in reply.splitlines():
+        l = re.sub(r"^\s*(?:[-*•]|\d+[.)])\s*", "", l).strip().strip("*_\"'").strip()  # list markers, bold, quotes
+        if l.endswith("?"):
+            out.append(l)
+    return out
 
 
 def run(name):

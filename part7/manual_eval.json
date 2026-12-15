@@ -14,8 +14,8 @@
     "question": "Which British rock band did Beyoncé make an uncredited featured appearance on the track 'Hymn for the Weekend' with?",
     "fluency": 2,
     "answerability": "CONSISTENT",
-    "good": 0,
-    "note": "awkward: 'appearance on the track ... with'"
+    "good": 1,
+    "note": "awkward ('appearance on the track ... with') but complete and correct; we'd lightly edit, keep"
    },
    {
     "question": "What British rock band released the album A Head Full of Dreams?",
@@ -70,7 +70,7 @@
     "fluency": 3,
     "answerability": "CONSISTENT",
     "good": 1,
-    "note": "judge said DIFFERENT, but the single has the same name as the span"
+    "note": "the single has the same name as the span, so the answer is the span"
    },
    {
     "question": "What term was added to the Oxford English Dictionary in 2006?",
@@ -125,10 +125,10 @@
   "generated": [
    {
     "question": "What publishes the Federal Register, Code of Federal Regulations, and United States Statutes at Large, among others?",
-    "fluency": 3,
+    "fluency": 2,
     "answerability": "CONSISTENT",
     "good": 1,
-    "note": "one question bundles the three publications"
+    "note": "copies the text's list and 'among others' verbatim; bundles three facts"
    },
    {
     "question": "What administers the Electoral College?",
@@ -206,7 +206,7 @@
    "n_gold": 2,
    "extra_valid": 0,
    "paraphrase_dups": 0,
-   "note": "P2 is a new fact (Revel performances) but badly phrased"
+   "note": "q2 is a new fact (Revel performances) but badly phrased, so not counted as extra_valid"
   }
  },
  {
@@ -335,7 +335,7 @@
    "n_gold": 3,
    "extra_valid": 0,
    "paraphrase_dups": 1,
-   "note": "misses blackface cover and spokesperson facts"
+   "note": "misses blackface-cover and spokesperson facts; q1 is a vague, underspecified rewording of q0"
   }
  },
  {
@@ -493,10 +493,10 @@
    },
    {
     "question": "What instrument did Chopin perform his Rondo Op. 1 on at the concert of 10 June 1825?",
-    "fluency": 3,
+    "fluency": 2,
     "answerability": "CONSISTENT",
     "good": 1,
-    "note": ""
+    "note": "stranded preposition ('perform ... on at the concert')"
    }
   ],
   "set_eval": {
@@ -567,8 +567,8 @@
    "gold_covered": 2,
    "n_gold": 2,
    "extra_valid": 0,
-   "paraphrase_dups": 0,
-   "note": ""
+   "paraphrase_dups": 1,
+   "note": "q0 and q1 both ask who went to Berlin with Chopin in 1828"
   }
  },
  {
@@ -584,10 +584,10 @@
   "generated": [
    {
     "question": "Who does Bond identify as the leader of the Spectre meeting?",
-    "fluency": 2,
+    "fluency": 3,
     "answerability": "CONSISTENT",
     "good": 0,
-    "note": "'leader of the Spectre meeting' misreads 'leader of Spectre'"
+    "note": "grammatical, but 'leader of the Spectre meeting' misreads 'leader of Spectre'"
    },
    {
     "question": "Who was Bond asked to investigate after being presumed dead years earlier?",
@@ -598,11 +598,11 @@
    }
   ],
   "set_eval": {
-   "gold_covered": 2,
+   "gold_covered": 1,
    "n_gold": 4,
    "extra_valid": 0,
    "paraphrase_dups": 0,
-   "note": "misses 'addresses Bond by name'; P1 garbles two facts"
+   "note": "covers only 'leader' (q0); q1 is PARTIAL so it covers nothing; misses 'addresses Bond by name', 'investigate', 'presumed dead'"
   }
  },
  {

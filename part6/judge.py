@@ -39,12 +39,21 @@ Judge two things.
    DIFFERENT = answerable from the text, but the answer is something else
    UNANSWERABLE = the text does not answer the question
 
-Reply ONLY with JSON: {{"fluency": <1|2|3>, "answerability": "<CONSISTENT|PARTIAL|DIFFERENT|UNANSWERABLE>", "reason": "<one short sentence>"}}"""
+Reply ONLY with JSON, writing the reason FIRST:
+{{"reason": "<one or two short sentences>", "fluency": <1|2|3>, "answerability": "<CONSISTENT|PARTIAL|DIFFERENT|UNANSWERABLE>"}}"""
 CATS = ["CONSISTENT", "PARTIAL", "DIFFERENT", "UNANSWERABLE"]
 
 gen = load_jsonl(ROOT / "part2/generations.jsonl")
 gold_ids = {g["id"] for g in load_jsonl(ROOT / "part1/annotations.jsonl")}
 items = [(r, i, q) for r in gen for i, q in enumerate(r["questions"])]
+
+
+def kappa(a, b):
+    """Cohen's kappa for two equal-length label lists (nan if chance agreement is 1)."""
+    n = len(a)
+    po = sum(x == y for x, y in zip(a, b)) / n
+    pe = sum((a.count(c) / n) * (b.count(c) / n) for c in set(a) | set(b))
+    return float("nan") if pe == 1 else (po - pe) / (1 - pe)
 
 
 def judge(item):
@@ -61,9 +70,12 @@ def judge(item):
 
 
 if __name__ == "__main__":
-    out = pmap(judge, items)
-    write_jsonl(HERE / "llm_judge_outputs.jsonl", out)
-    val = {(v["pair_id"], v["q_index"]): v["with_text"]["matches_span"]
+    if "--resummarize" in sys.argv:  # recompute tables/plots from the saved judge outputs (no LLM calls)
+        out = load_jsonl(HERE / "llm_judge_outputs.jsonl")
+    else:
+        out = pmap(judge, items)
+        write_jsonl(HERE / "llm_judge_outputs.jsonl", out)
+    val = {(v["pair_id"], v["q_index"]): v["with_text"]["vs_span"]["match"]
            for v in load_jsonl(ROOT / "part5/validation_outputs.jsonl")}
     subsets = {"all 100 pairs": out, "20 gold pairs": [o for o in out if o["in_gold_subset"]]}
 
@@ -82,8 +94,14 @@ if __name__ == "__main__":
         for k in CATS:
             md.append(f"| {k} | {sum(o['answerability'] == k and val[(o['pair_id'], o['q_index'])] for o in rows)} "
                       f"| {sum(o['answerability'] == k and not val[(o['pair_id'], o['q_index'])] for o in rows)} |")
-        agree = sum((o["answerability"] == "CONSISTENT") == val[(o["pair_id"], o["q_index"])] for o in rows) / n
-        md += ["", f"Binary agreement (CONSISTENT ⇔ span recovered): **{agree:.1%}**", ""]
+        jb = [o["answerability"] == "CONSISTENT" for o in rows]
+        vb = [val[(o["pair_id"], o["q_index"])] for o in rows]
+        agree = sum(a == b for a, b in zip(jb, vb)) / n
+        base = sum(vb) / n  # agreement of a judge that always says CONSISTENT
+        md += ["", f"Binary agreement (CONSISTENT ⇔ span recovered): **{agree:.1%}**; "
+                   f"always-CONSISTENT baseline: {base:.1%}; Cohen's κ = {kappa(jb, vb):.2f}",
+               f"Judge flags, validation passes: {sum(not a and b for a, b in zip(jb, vb))}; "
+               f"validation flags, judge passes: {sum(a and not b for a, b in zip(jb, vb))}", ""]
     (HERE / "summary.md").write_text("\n".join(md))
     print("\n".join(md))
 

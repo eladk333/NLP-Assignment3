@@ -5,9 +5,11 @@
 
 Scales (same as the LLM judge for 1-2, so they can be compared directly):
   fluency 3/2/1; answerability CONSISTENT/PARTIAL/DIFFERENT/UNANSWERABLE;
-  good: 1 = a question we would keep in the gold set as is, 0 = not;
-  set level: coverage = how many gold facts the generated set covers (gold_covered / n_gold),
-  extra_valid = good generated questions missing from our gold set, paraphrase_dups = redundant generated questions.
+  good: 1 = we would keep it in a gold set (at most a light wording edit), 0 = not (wrong/garbled meaning, too vague,
+        or contorted enough to need rewriting);
+  set level: gold_covered = how many of our gold questions' facts the generated set asks about. Coverage rule: only
+  CONSISTENT generated questions count, and a question that bundles several facts covers each of them.
+  extra_valid = good generated questions whose fact is missing from our gold set; paraphrase_dups = redundant questions.
 """
 import json
 import sys
@@ -22,6 +24,13 @@ from llm import load_jsonl  # noqa: E402
 HERE = Path(__file__).parent
 SHEET = HERE / "manual_eval.json"
 CATS = ["CONSISTENT", "PARTIAL", "DIFFERENT", "UNANSWERABLE"]
+
+
+def kappa(a, b):
+    n = len(a)
+    po = sum(x == y for x, y in zip(a, b)) / n
+    pe = sum((a.count(c) / n) * (b.count(c) / n) for c in set(a) | set(b))
+    return float("nan") if pe == 1 else (po - pe) / (1 - pe)
 
 
 def init():
@@ -68,15 +77,16 @@ def summarize():
 
     # agreement with LLM judge (Part 6) and validation (Part 5)
     judge = {(o["pair_id"], o["q_index"]): o for o in load_jsonl(ROOT / "part6/llm_judge_outputs.jsonl")}
-    val = {(o["pair_id"], o["q_index"]): o for o in load_jsonl(ROOT / "part5/validation_outputs.jsonl")}
+    val = {(o["pair_id"], o["q_index"]): o["with_text"]["vs_span"]["match"] for o in load_jsonl(ROOT / "part5/validation_outputs.jsonl")}
     key = lambda q: (q["pair_id"], q["q_index"])
     agree_flu = mean(judge[key(q)]["fluency"] == q["fluency"] for q in qs)
     agree_ans = mean(judge[key(q)]["answerability"] == q["answerability"] for q in qs)
     agree_bin_j = mean((judge[key(q)]["answerability"] == "CONSISTENT") == (q["answerability"] == "CONSISTENT") for q in qs)
-    agree_bin_v = mean(val[key(q)]["with_text"]["matches_span"] == (q["answerability"] == "CONSISTENT") for q in qs)
+    agree_bin_v = mean(val[key(q)] == (q["answerability"] == "CONSISTENT") for q in qs)
+    hf, jf = [q["fluency"] for q in qs], [judge[key(q)]["fluency"] for q in qs]
     md += ["## Agreement of human judgments with the automatic ones (same questions)\n",
            "| comparison | agreement |", "|---|---|",
-           f"| fluency, human vs LLM judge (exact 3/2/1) | {agree_flu:.1%} |",
+           f"| fluency, human vs LLM judge (exact 3/2/1) | {agree_flu:.1%} (Cohen's κ = {kappa(hf, jf):.2f}) |",
            f"| answerability, human vs LLM judge (4 classes) | {agree_ans:.1%} |",
            f"| CONSISTENT vs not, human vs LLM judge | {agree_bin_j:.1%} |",
            f"| CONSISTENT vs not, human vs Part 5 validation | {agree_bin_v:.1%} |", "",
@@ -85,16 +95,38 @@ def summarize():
     for h in CATS:
         md.append(f"| {h} | " + " | ".join(str(sum(q['answerability'] == h and judge[key(q)]['answerability'] == j for q in qs))
                                          for j in CATS) + " |")
+    md += ["", "Fluency confusion (rows: human, cols: LLM judge):", "", "| human \\ judge | 3 | 2 | 1 |", "|---|---|---|---|"]
+    for h in (3, 2, 1):
+        md.append(f"| {h} | " + " | ".join(str(sum(a == h and b == j for a, b in zip(hf, jf))) for j in (3, 2, 1)) + " |")
+    md += ["", f"Note: only {sum(q['answerability'] != 'CONSISTENT' for q in qs)} of {n} questions are not CONSISTENT, so the "
+               "answerability agreement figures mostly reflect the majority class.", "",
+           "## Questions we did not mark good, or marked fluency < 3\n", "| id | q | question | fluency (human/judge) | answerability (human/judge) | good | note |",
+           "|---|---|---|---|---|---|---|"]
+    for q in qs:
+        if not q["good"] or q["fluency"] < 3:
+            j = judge[key(q)]
+            md.append(f"| {q['pair_id']} | {q['q_index']} | {q['question']} | {q['fluency']}/{j['fluency']} | "
+                      f"{q['answerability']}/{j['answerability']} | {q['good']} | {q['note']} |")
     (HERE / "summary.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
 
-    fig, ax = plt.subplots(figsize=(7, 4))
-    hc, jc = an, Counter(judge[key(q)]["answerability"] for q in qs)
-    ax.bar([i - 0.2 for i in range(4)], [hc[k] / n for k in CATS], 0.4, label="human (draft)")
-    ax.bar([i + 0.2 for i in range(4)], [jc[k] / n for k in CATS], 0.4, label="LLM judge")
-    ax.set_xticks(range(4), CATS, fontsize=8)
-    ax.set(ylabel="fraction of questions", ylim=(0, 1), title="Answerability on the 20 gold pairs: human vs LLM judge")
-    ax.legend()
+    fig, axes = plt.subplots(1, 3, figsize=(14, 4))
+    for ax, cats, h, j, title in ((axes[0], [3, 2, 1], hf, jf, "fluency"),
+                                  (axes[1], CATS, [q["answerability"] for q in qs], [judge[key(q)]["answerability"] for q in qs], "answerability")):
+        for k, (lab, v) in enumerate((("human (draft)", h), ("LLM judge", j))):
+            bars = ax.bar([i + (k - 0.5) * 0.4 for i in range(len(cats))], [v.count(c) for c in cats], 0.4, label=lab)
+            ax.bar_label(bars, fontsize=7)
+        ax.set_xticks(range(len(cats)), [str(c) for c in cats], fontsize=7)
+        ax.set(title=f"{title} ({n} questions, 20 pairs)", ylabel="questions")
+    axes[0].legend(fontsize=8)
+    ids = [str(p["id"]) for p in sheet]
+    cov = [p["set_eval"]["gold_covered"] / p["set_eval"]["n_gold"] for p in sheet]
+    axes[2].bar(ids, cov, color=["tab:red" if c < 1 else "tab:green" for c in cov])
+    for i, p in enumerate(sheet):
+        if p["set_eval"]["paraphrase_dups"]:
+            axes[2].annotate("dup", (i, cov[i]), ha="center", va="bottom", fontsize=7)
+    axes[2].set(title="gold-fact coverage per pair", ylabel="gold_covered / n_gold", ylim=(0, 1.15))
+    axes[2].tick_params(axis="x", labelsize=7, rotation=90)
     fig.tight_layout()
     fig.savefig(HERE / "manual_vs_llm.png", dpi=150)
 

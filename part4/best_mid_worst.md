@@ -1,5 +1,7 @@
 ## R2
 
+Ties (same F to 3 decimals): best: ids [10, 45]; middle: ids [30, 1]
+
 ### best: id 45 (F=1.000), span: America the Beautiful
 
 Gold:
@@ -36,6 +38,8 @@ Generated:
 ```
 
 ## RL
+
+Ties (same F to 3 decimals): best: ids [10, 45]; middle: ids [73, 41]
 
 ### best: id 45 (F=1.000), span: America the Beautiful
 
@@ -81,6 +85,8 @@ Generated:
 ```
 
 ## RW
+
+Ties (same F to 3 decimals): best: ids [10, 45]
 
 ### best: id 45 (F=1.000), span: America the Beautiful
 

@@ -30,14 +30,29 @@ write_jsonl(HERE / "rouge_scores.jsonl", scores)
 hdr = "| id | span | #gold | #pred | " + " | ".join(f"{m} P | {m} R | {m} F" for m in M) + " |"
 t = [hdr, "|---" * (4 + 3 * len(M)) + "|"]
 for s in scores:
-    t.append(f"| {s['id']} | {s['answer_span'][:30]} | {s['n_gold']} | {s['n_pred']} | "
+    t.append(f"| {s['id']} | {s['answer_span']} | {s['n_gold']} | {s['n_pred']} | "
              + " | ".join(f"{s[m]['p']:.3f} | {s[m]['r']:.3f} | {s[m]['f']:.3f}" for m in M) + " |")
 t.append("| **avg** | | " + f"{mean(s['n_gold'] for s in scores):.2f} | {mean(s['n_pred'] for s in scores):.2f} | "
          + " | ".join(" | ".join(f"**{mean(s[m][k] for s in scores):.3f}**" for k in "prf") for m in M) + " |")
 
+# other variants, for the discussion: rougeLsum (LCS per line = per question), and the spec linearization without markers
+from rouge_score import rouge_scorer  # noqa: E402
+sc = rouge_scorer.RougeScorer(["rouge1", "rouge2", "rougeL", "rougeLsum"])
+for s, g in zip(scores, gold):
+    p = gen[g["id"]]["questions"]
+    lin = sc.score(linearize(g["questions"]), linearize(p))
+    bare = sc.score("\n".join(sorted(g["questions"])), "\n".join(sorted(p)))
+    s["R1"] = dict(p=lin["rouge1"].precision, r=lin["rouge1"].recall, f=lin["rouge1"].fmeasure)
+    s["RLsum"] = dict(p=lin["rougeLsum"].precision, r=lin["rougeLsum"].recall, f=lin["rougeLsum"].fmeasure)
+    s["R2_no_markers"] = dict(p=bare["rouge2"].precision, r=bare["rouge2"].recall, f=bare["rouge2"].fmeasure)
+    s["RL_no_markers"] = dict(p=bare["rougeL"].precision, r=bare["rougeL"].recall, f=bare["rougeL"].fmeasure)
+write_jsonl(HERE / "rouge_scores.jsonl", scores)
+
 alt = ["| metric | P | R | F |", "|---|---|---|---|"]
-for m in ("RL", "matched_RL", "R2", "matched_R2"):
-    alt.append(f"| {m} | " + " | ".join(f"{mean(s[m][k] for s in scores):.3f}" for k in "prf") + " |")
+for m, label in (("RL", "ROUGE-L, linearized (spec)"), ("matched_RL", "ROUGE-L, set-matched"), ("RLsum", "ROUGE-Lsum (LCS per question/line)"),
+                 ("RL_no_markers", "ROUGE-L, linearized without BOQ/EOQ"), ("R2", "ROUGE-2, linearized (spec)"),
+                 ("matched_R2", "ROUGE-2, set-matched"), ("R2_no_markers", "ROUGE-2, without BOQ/EOQ"), ("R1", "ROUGE-1, linearized")):
+    alt.append(f"| {label} | " + " | ".join(f"{mean(s[m][k] for s in scores):.3f}" for k in "prf") + " |")
 (HERE / "rouge_table.md").write_text("## Per-pair ROUGE (spec linearization)\n\n" + "\n".join(t)
                                      + "\n\n## Linearized vs. set-matched ROUGE (averages)\n\n" + "\n".join(alt) + "\n")
 
@@ -47,6 +62,10 @@ out = []
 for m in M:
     srt = sorted(scores, key=lambda s: s[m]["f"])
     out.append(f"## {m}\n")
+    f = [round(s[m]["f"], 3) for s in srt]
+    ties = {lab: [s["id"] for s in srt if round(s[m]["f"], 3) == v] for lab, v in (("best", f[-1]), ("middle", f[len(f) // 2]), ("worst", f[0]))}
+    out.append("Ties (same F to 3 decimals): " + "; ".join(f"{k}: ids {v}" for k, v in ties.items() if len(v) > 1) + "\n"
+               if any(len(v) > 1 for v in ties.values()) else "")
     for label, s in (("best", srt[-1]), ("middle", srt[len(srt) // 2]), ("worst", srt[0])):
         g = gold_by[s["id"]]
         out.append(f"### {label}: id {s['id']} (F={s[m]['f']:.3f}), span: {g['answer_span']}\n")

@@ -21,6 +21,21 @@ The same format will be used for `generations.jsonl`.
 - **Paraphrase vs. different question:** e.g. id 91 — "Who is the leader of Spectre?" vs. "Whom does Bond identify at the Spectre meeting?" treated as the same fact (kept one). id 15 — publishing the Federal Register / CFR / Statutes at Large treated as *different* questions (different objects), though one could argue they are one fact.
 - **Many pairs admit only one question** (ids 10, 30, 41, 42, 45, 48, 56): the span appears once in a single fact. Rewording yields only paraphrases.
 - **Inference questions:** id 65 "Which birth date of Chopin is not generally accepted as correct?" requires combining two sentences; kept since the text supports it. id 56 "leading musician of his era" → Romantic era was rejected as too indirect.
-- **Span form:** id 30/55 the span is "her mother"; questions were phrased so the natural answer is "her mother" rather than "Tina".
+- **Span form:** in id 55 the span is "her mother" and the text also names her ("Tina"); questions were phrased so the natural answer is "her mother".
 - **Vague questions:** id 91 "Who was presumed dead years earlier?" is answerable from the text but would be ambiguous out of context — borderline.
 - Average: 45 questions / 20 pairs = 2.25 questions per pair (range 1–4).
+
+## Selection code
+```python
+import json, random
+data = [json.loads(l) for l in open("assignment/data.jsonl")]
+idx = list(range(len(data))); random.seed(42); random.shuffle(idx)
+seen, chosen = set(), []
+for i in idx:
+    if data[i]["context"] not in seen:
+        seen.add(data[i]["context"]); chosen.append(i)
+    if len(chosen) == 20: break
+print(sorted(chosen))
+```
+
+The report's section 1 ([`../REPORT.md`](../REPORT.md)) is the up-to-date write-up.

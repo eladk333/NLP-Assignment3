@@ -52,14 +52,17 @@ mx = max(max(c) for c in counts.values())
 x = np.arange(0, mx + 1)
 wdt = 0.8 / len(sets)
 for i, (name, ss) in enumerate(sets.items()):
-    ax.bar(x + i * wdt - 0.4 + wdt / 2, [counts[name][k] / len(ss) for k in x], wdt, label=name)
+    ax.bar(x + i * wdt - 0.4 + wdt / 2, [counts[name][k] / len(ss) for k in x], wdt, label=f"{name} (n={len(ss)} pairs)")
 ax.set(xlabel="questions per pair", ylabel="fraction of pairs", title="Number of questions per text-span pair", xticks=x)
 ax.legend()
 fig.tight_layout()
 fig.savefig(HERE / "num_questions.png", dpi=150)
 
 fig, ax = plt.subplots(figsize=(8, 4))
-ax.boxplot([[len(q.split()) for s in ss for q in s] for ss in sets.values()], tick_labels=list(sets))
-ax.set(ylabel="words per question", title="Question length")
+lens = [[len(q.split()) for s in ss for q in s] for ss in sets.values()]
+ax.boxplot(lens, tick_labels=[f"{k}\n(n={len(v)} q)" for k, v in zip(sets, lens)], showmeans=True)
+ax.set_ylim(0, 35)  # ponytail: clips the one 67-word outlier (id 8), noted in the title
+ax.set(ylabel="words per question", title="Question length (triangle = mean; one 67-word outlier above the axis)")
+ax.tick_params(axis="x", labelsize=8)
 fig.tight_layout()
 fig.savefig(HERE / "question_length.png", dpi=150)
