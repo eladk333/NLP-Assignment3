@@ -64,9 +64,9 @@ The prompt is built only from `context` and `answer_span`; the SQuAD questions a
 | fewshot | 3.14 | 0.552 | 0.600 | 0.492 | 0.669 | 96.2% |
 | zeroshot | 4.37 | 0.427 | 0.479 | 0.385 | 0.645 | 95.0% |
 
-- **ROUGE columns** are computed against our 20 gold sets, with the spec's linearization (§4). "Set-matched" scores each question against its best counterpart instead of comparing two long strings (defined in §4).
-- **The last column** is computed on all of a variant's questions over the 100 pairs (246 for `facts`). The same model answers each question from the text, and we check whether the answer is the span with the §5 matching rule. Per-question rows are in `variants/<v>.qa_check.jsonl`. Because the same model generated the questions, this measures self-consistency, not independent validation.
-- **A known flaw in the last column.** It was scored before we fixed answer extraction for replies the model gives in JSON form, so it contains a few parse failures (the "answer" is `}`): 2 for `facts`, 2 for `refine`, 1 for `zeroshot`. The raw replies were not saved, so we cannot re-extract them. Scored by §5's final pipeline, `facts` gets 98.0%. The ranking of the variants does not change.
+- The ROUGE columns are computed against our 20 gold sets, with the spec's linearization (§4). "Set-matched" scores each question against its best counterpart instead of comparing two long strings (defined in §4).
+- The last column (the self-check) covers all of a variant's questions over the 100 pairs (246 for `facts`). The same model answers each question from the text, and we check with the §5 matching rule whether the answer is the span. Per-question rows are in `variants/<v>.qa_check.jsonl`. Because the same model generated the questions, this measures self-consistency, not independent validation.
+- The self-check has a known flaw. It was scored before we fixed answer extraction for replies the model gives in JSON form, so it contains a few parse failures (the "answer" is `}`): 2 for `facts`, 2 for `refine`, 1 for `zeroshot`. The raw replies were not saved, so we cannot re-extract them. Scored by §5's final pipeline, `facts` gets 98.0%. The ranking of the variants does not change.
 
 ### Final method: `facts`
 
@@ -77,7 +77,7 @@ It is best on every column. It is also the closest in size to our own annotation
 - **Facts.** Asking first for an explicit list of facts gives the model a unit to count ("one question per fact"). That is where most of the gain comes from.
 - **Refine.** It removes duplicates but sometimes breaks a fluent question while "fixing" it. In id 1 it dropped a needed "with": "Which British rock band did Beyoncé make an uncredited featured appearance on the track …?". It also costs two calls per pair.
 
-**Is `facts` "reasoning"?** The assignment asks for low or no reasoning effort. Qwen4's thinking mode was off for every call, and no reply contains a reasoning trace (we checked all raw replies). The fact list is a structured part of the visible output: a decomposition of the task, not a free-form chain of thought. We think this is within the rules, but a reader may see it differently. In that case `fewshot`, which produces no intermediate output, is the method to use. It is 0.065 lower in R-L F and over-generates more (3.14 questions per pair), and every later part could be rerun on it with `python part2/generate.py --final fewshot`.
+**Is `facts` "reasoning"?** The assignment asks for low or no reasoning effort. Qwen4's thinking mode was off for every call, and no reply contains a reasoning trace (we checked all raw replies). The fact list is a structured part of the visible output: it decomposes the task, but it is not a free-form chain of thought. We think this is within the rules, but a reader may disagree. In that case the method to use is `fewshot`, which produces no intermediate output. It is 0.065 lower in R-L F and over-generates more (3.14 questions per pair). Every later part could be rerun on it with `python part2/generate.py --final fewshot`.
 
 **Caveats.**
 - The ROUGE columns come from the same 20 pairs that §4 reports on, so the chosen method's §4 scores are slightly optimistic.
@@ -117,7 +117,7 @@ We measure length in words per question (whitespace tokens). This is simple and 
 - **Count.** On the same 20 pairs, the LLM asks slightly fewer questions than we did (1.95 vs. 2.25). The manual comparison in §7 explains why:
   - **Missed facts (the main reason).** Ids 50, 65 and 91 miss 6 of our facts between them.
   - **Merged facts.** In id 15, one question lists all three publications.
-  - With n=20, a difference of 0.3 per pair is small. The subset is also not representative: the LLM generates 1.95 questions per pair there but 2.46 over all 100, so the texts we annotated involve the span in fewer facts than average.
+  - With n=20, a difference of 0.3 per pair is small. The subset is also not representative. The LLM generates 1.95 questions per pair there but 2.46 over all 100, so the span takes part in fewer facts than average in the texts we annotated.
 - **Distribution.** Both the LLM and our gold set are dominated by pairs with 1–2 questions, because the span usually takes part in one or two facts.
   - The LLM has a long tail: two pairs with 10 questions, both enumeration texts.
   - SQuAD never has fewer than 3 questions, and 74 of 100 pairs have exactly 3. This looks like a selection effect: the course staff probably chose pairs with at least 3 questions. Several SQuAD sets contain paraphrases, and 6 repeat a question verbatim.
@@ -184,11 +184,11 @@ Our reasons:
 
 In every triplet the metric gets the trivial best case right and orders the other two by how close their wording is to ours, which is the reverse of our order. On these triplets none of the three variants matches our judgment better than the others.
 
-Across all 20 pairs, ROUGE does carry some signal. Its per-pair F correlates with our gold-fact coverage from §7 (Spearman ρ = 0.38 for R-2, 0.50 for R-L and R-W; `part8/correlations.md`). All three incomplete sets (ids 50, 91, 65) are in the bottom five by R-L. But coverage is 1.0 for 17 of the 20 pairs, so this ρ rests on three pairs. And complete sets that are only worded differently (ids 70 and 55) sit right next to them. A low score cannot tell "missed facts" from "different wording".
+Across all 20 gold pairs, ROUGE does carry some signal. Its per-pair F correlates with our gold-fact coverage from §7 (Spearman ρ = 0.38 for R-2, 0.50 for R-L and R-W; `part8/correlations.md`). All three incomplete sets (ids 50, 91, 65) are in the bottom five by R-L. But coverage is 1.0 for 17 of the 20 pairs, so this ρ rests on three pairs. Complete sets that are only worded differently (ids 70 and 55) also sit right next to them, so a low score cannot tell "missed facts" from "different wording".
 
 **Choosing one variant: ROUGE-L.**
 - LCS tolerates the insertions the LLM makes (its questions are longer).
-- It correlates a little better with coverage than ROUGE-2 (ρ = 0.50 vs. 0.38; ROUGE-W is identical to it, ρ = 1.00 between them). With coverage below 1 for only three pairs, this is weak evidence, so it is a tie-breaker, not the main reason.
+- It correlates a little better with coverage than ROUGE-2 (ρ = 0.50 vs. 0.38). ROUGE-W ranks the pairs identically (ρ = 1.00 between them). Coverage is below 1 for only three pairs, so this is weak evidence and serves only as a tie-breaker.
 - It is the easiest to interpret.
 - ROUGE-2 is the most sensitive to wording, since one changed word breaks two bigrams.
 
@@ -287,7 +287,7 @@ As a baseline, we ran the same procedure on our own 45 gold questions.
 - id 13, "What is the premier gateway for legal immigration…?" and "…most populous urban agglomerations…", are answered by the *metropolitan area*, not by "New York".
 - id 44, "Whom is the song 'Glory' dedicated to?", gets "their child". That is correct but unspecific: the text names Blue Ivy only elsewhere.
 
-As a filter, validation would remove these 5 questions (2%) and nothing else. Our own gold questions fail twice:
+Used as a filter, validation would remove these 5 questions (2%) and nothing else. Two of our own gold questions fail:
 - id 50, "Whose spokesperson…" → "the magazine". A fair hit: the natural answer is not the span.
 - id 70, "With whom did Chopin occasionally play duets?" → "her brother". A model error.
 
@@ -301,7 +301,7 @@ A question answerable without the text does not *test reading*. For a reading-co
 
 **Caveats.**
 - **Matcher errors.** Of the 12 no-text matches decided by the LLM check, about 5 are doubtful: "2012" for "January 7, 2012", a hedged "around 30", "Mazurkas and polonaises…" for "Polish", "Third" for "three", and "Sandra Deréon (Tina Knowles)" for "her mother". So the no-text rate is, if anything, slightly too high.
-- **Run-to-run variation.** vLLM batches requests, so temperature 0 is not bit-exact across runs. We observed this when rerunning, e.g. one of the 39 with-text answers on the gold pairs flipped between runs. We did not keep those intermediate runs, so we cannot quantify it, and small differences (a point or two) should not be over-read.
+- **Run-to-run variation.** vLLM batches requests, so temperature 0 is not bit-exact across runs. We saw this when rerunning: for example, one of the 39 with-text answers on the gold pairs flipped between runs. We did not keep those intermediate runs, so we cannot quantify the effect. Small differences (a point or two) should not be over-read.
 - **Prompt sensitivity.** The no-text rate depends on the prompt: compare the commit `a24fca5` run (before "do not explain" and the system prompt were added) with the final one.
 
 ---
@@ -310,7 +310,7 @@ A question answerable without the text does not *test reading*. For a reading-co
 
 ### Procedure (`part6/judge.py`)
 
-There is one call per generated question, on all 100 pairs. The judge sees the text, the intended answer and the question. It replies in JSON and writes a short reason before the labels.
+There is one call per generated question, on all 100 pairs. The judge sees the text, the span (as the intended answer) and the question. It replies in JSON and writes a short reason before the labels.
 
 **Scales.** We use categories rather than a numeric score, because the *kind* of failure matters and maps onto §5's outcomes.
 
@@ -366,17 +366,17 @@ With the reason first, which is the run reported below, both of these come out r
 
 ### Discussion
 
-**Where the two processes agree.** They agree on the clear cases. When the judge writes its reason first, it effectively *performs* the task ("the text says 'Sand's estate at Nohant', so the answer is Sand"). That makes it behave like validation.
+**Where the two processes agree.** They agree on the clear cases. When the judge writes its reason first, it in effect *performs* the task ("the text says 'Sand's estate at Nohant', so the answer is Sand"), so it behaves like validation.
 
-**What validation catches better.** Validation is stricter about *specificity*. Our matching rule penalizes "their child" and "the metropolitan area", while the judge, reading the question with the intended answer next to it, accepts them.
+**What validation catches better.** Validation is stricter about *specificity*. Our matching rule penalizes "their child" and "the metropolitan area". The judge reads the question with the span next to it and accepts them.
 
-**A structural bias.** The judge is shown the intended answer, which anchors it towards CONSISTENT. Validation never sees the answer.
+**A structural bias.** The judge is shown the span, which anchors it towards CONSISTENT. Validation never sees the span.
 
 **Halo effect.** In the labels-first run (commit `a24fca5`), 3 of the 5 PARTIAL questions also got fluency 2, while only 4 of the other 241 did. The answerability judgment leaked into fluency. Judging fluency in a separate call, without the text or the answer, would avoid this.
 
 **Fluency is lenient.** On the 39 questions of the gold pairs, the judge gives fluency 3 to 97.4% and we give it to 82.1% (§7).
 
-**Implication.** A judge and a validator built on the same model are not independent, and their agreement does not show that either is correct. Their *disagreements* are the useful output: every one we inspected was a genuinely borderline or bad question.
+**Implication.** A judge and a validator built on the same model are not independent, and their agreement does not show that either is correct. Their *disagreements* are the useful output: every one we inspected was a borderline or bad question.
 
 ---
 
@@ -386,7 +386,7 @@ With the reason first, which is the run reported below, both of these come out r
 
 ### Procedure and scales
 
-`part7/manual_eval.json` holds, for each of the 20 pairs, the text, our gold questions and every generated question.
+`part7/manual_eval.json` holds, for each of the 20 gold pairs, the text, our gold questions and every generated question.
 
 **Per question:**
 1. **Fluency** (3/2/1) and 2. **answerability** (CONSISTENT/PARTIAL/DIFFERENT/UNANSWERABLE), using the same definitions as the judge (§6), so human and LLM labels can be compared one to one.
@@ -508,8 +508,8 @@ Manual annotation and evaluation took far longer (_TODO: hours_).
 | validation with text, judge CONSISTENT | 1 (constant) | — | — |
 | human coverage vs. human good rate | 4 | — | 0.68 |
 
-- **ROUGE relates moderately to set quality.** It is the only signal that varies across all 20 pairs. It correlates moderately with human coverage (ρ ≈ 0.5), but it cannot tell "missing facts" from "different wording" (§4). The three ROUGE variants mostly agree (ρ = 0.75 to 1.00), and ROUGE-L and ROUGE-W are interchangeable.
-- **Validation and the judge's answerability labels correlate with nothing here, because they are constant.** Both say "all fine" on the 20 gold pairs. On all 100 pairs they agree with each other (κ = 0.75), and their few disagreements are exactly the borderline questions. They measure *correctness*, which is rarely the problem for this model.
+- **ROUGE relates moderately to set quality.** It is the only signal that varies across all 20 pairs. Its correlation with human coverage is ρ ≈ 0.5, but it cannot tell "missing facts" from "different wording" (§4). The three ROUGE variants mostly agree (ρ = 0.75 to 1.00), and ROUGE-L and ROUGE-W are interchangeable.
+- **Validation and the judge's answerability labels correlate with nothing here, because they are constant.** Both say "all fine" on the 20 gold pairs. On all 100 pairs they agree with each other (κ = 0.75), and their few disagreements are the borderline questions. They measure *correctness*, which is rarely the problem for this model.
 - **No-text answerability is a separate dimension.** It is unrelated to human judgments of quality (ρ ≈ 0), and it measures whether a question needs the text at all.
 - **Some correlations are unreliable.** The judge's fluency correlation (0.61) rests on 2 distinct values, i.e. a single pair. The no-text rate takes 5 values and the human columns 3–4, so those correlations rest on a handful of pairs too. Nothing here has n large enough for significance tests to mean much.
 
@@ -530,11 +530,11 @@ Manual annotation and evaluation took far longer (_TODO: hours_).
 
 ### Using the same LLM to evaluate its own outputs
 
-**What it can measure.** Properties that need no knowledge beyond the text, mainly "does the text answer this question with X". Done by *performing* the task (validation), or by a judge that reasons before labelling, it is cheap and fast, and it agreed with us on almost every question. It is a good *filter*: validation flagged 5 of 246 questions, and 4 of them are clearly bad (id 44's is correct but unspecific).
+**What it can measure.** Properties that need no knowledge beyond the text, mainly "does the text answer this question with X". When the model *performs* the task (validation) or reasons before labelling (the judge), this check is cheap and fast, and it agreed with us on almost every question. It is a good *filter*: validation flagged 5 of 246 questions, and 4 of them are clearly bad (id 44's is correct but unspecific).
 
 **What it measures badly or not at all:**
 - **Shared blind spots and self-preference.** A model judging its own text is the model most likely to find it natural. Its fluency scores were far more lenient than ours: κ = 0.21, and it never rated lower than we did.
-- **Anchoring.** Showing the judge the intended answer pushes it towards CONSISTENT.
+- **Anchoring.** Showing the judge the span pushes it towards CONSISTENT.
 - **Sensitivity to format.** Reversing the order of reason and label flipped labels.
 - **Run-to-run noise** of a few points.
 - **Set-level properties.** Exhaustiveness and paraphrase redundancy are invisible to any per-question check.
