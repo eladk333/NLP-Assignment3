@@ -76,4 +76,13 @@ if __name__ == "__main__":
     # weighted LCS prefers consecutive matches: one 4-run beats four separated matches
     assert rouge_w("a b c d", "a b c d x x x x")["r"] > rouge_w("a b c d", "a x b x c x d x")["r"]
     assert rouge_matched(["q one", "q two"], ["q two", "q one"])["f"] == 1.0
+    # Lin (2004) worked example with f(k)=k^2: X=ABCDEFG, Y1=ABCDHIK (one 4-run), Y2=AHBKCID (four 1-runs)
+    ALPHA, saved = 2, ALPHA
+    X, Y1, Y2 = list("abcdefg"), list("abcdhik"), list("ahbkcid")
+    assert _wlcs(X, Y1) == 16 and _wlcs(X, Y2) == 4
+    # with f(k)=k the weighted LCS is the plain LCS, so ROUGE-W equals rouge-score's ROUGE-L
+    ALPHA = 1
+    g, pq = linearize(["Who was the Duchess's lover?"]), linearize(["Who was rumoured to be the Duchess's lover?"])
+    assert abs(rouge_w(g, pq)["f"] - _scorer.score(g, pq)["rougeL"].fmeasure) < 1e-9
+    ALPHA = saved
     print("ok", rouge_sets(["Who was the Duchess's lover?"], ["Who was rumoured to be the Duchess's lover?"]))
