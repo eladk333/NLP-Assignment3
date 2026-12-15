@@ -36,10 +36,8 @@ Both processes say "fine" for ~96% of questions. The interesting part is the dis
 - **The judge flags questions validation passes:**
   - Some are genuinely weak: id 91, a garbled "Who was Bond asked to investigate…"; id 13, the answer is arguably "the New York metropolitan area".
   - Some are wrong flags:
-    - id 3, "What song on B'Day shares its name with Beyoncé's tour band?" → DIFFERENT, although song and band are both "Suga Mama".
+    - id 3, "What song on B'Day shares its name with Beyoncé's tour band?" → DIFFERENT, although song and band are both "Suga Mama". Its own reason ends "…which matches the intended answer span". Without reasoning, the label is committed before the explanation, and the explanation can contradict it.
     - id 11, "What instrument did Chopin write two concertos for?" → UNANSWERABLE, although the text says "two piano concertos".
-
-  In several of these the judge's own *reason* argues for CONSISTENT and ends with the opposite label ("…so the answer is actually correct and consistent"). Without reasoning, the label is committed before the explanation.
 - **Run-to-run variation.** A rerun of the judge changed a few labels, e.g. the id 9 "Bootylicious single" question went from DIFFERENT to CONSISTENT. Small categories, such as 5 PARTIAL or 2 DIFFERENT, are noisy.
 
 **Takeaway.** Judge and validation agree on the easy majority. Validation is better at "is the answer the span", because it is the task itself and needs no interpretation. The judge adds the fluency dimension, which validation cannot measure, but its fluency scores are lenient: humans gave 2 more often (Part 7).

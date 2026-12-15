@@ -5,7 +5,7 @@ Every variant's raw output is in `variants/*.jsonl` (the `raw` field holds the m
 
 ## Setup
 - **Model:** `Qwen/Qwen4-35B-A3B-FP8`, a MoE model with ~3B active parameters, so it is under the 40B limit.
-- **Serving:** vLLM 0.35.0rc1 on one L40S. The `chat_template_kwargs` set `enable_thinking=False, reasoning_effort="off"`, so there is no reasoning. Temperature is 0.
+- **Serving:** vLLM 0.35.0rc1 on one L40S. The `chat_template_kwargs` set `enable_thinking=False, reasoning_effort="off"`, so there is no reasoning. Temperature is 0. A grep of all raw replies for a plain-text "Thinking Process" preamble (see Part 5) finds none in Part 2.
 - **Client:** `llm.py`. The generation prompt is built only from `context` and `answer_span`; the SQuAD `questions` are never shown to the model.
 
 ## Variants tried (`generate.py`)
@@ -26,6 +26,8 @@ Every variant's raw output is in `variants/*.jsonl` (the `raw` field holds the m
 
 - The ROUGE columns are computed against our 20 gold sets.
 - The QA column is computed on all 100 pairs: the share of generated questions that the model, given the text, answers with the span.
+
+The ROUGE columns use the same 20 pairs that Part 4 later reports on, so the chosen variant's Part 4 scores are slightly optimistic (selection on the evaluation set). The QA column uses all 100 pairs and does not depend on our gold set.
 
 ## Final method: `facts`, and why
 - **Best on every measure.** It has the highest ROUGE against our gold set and the highest self-consistency. Its size (2.46 q/pair) is also the closest to our own annotation (2.25 q/pair).

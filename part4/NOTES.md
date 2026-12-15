@@ -5,6 +5,8 @@
 - `rouge_scores.jsonl`: the same numbers as JSON
 - `best_mid_worst.md`: the actual sets behind the best, middle and worst F for each metric (item 2)
 
+> Caveat: the `facts` prompt was *chosen* in Part 2 partly by ROUGE on these same 20 gold pairs, so these averages are somewhat optimistic for the final method.
+
 ## Implementation details
 - **Linearization** follows the spec (`metrics.linearize`): sort the questions, wrap each in `<BOQ> q <EOQ>`, and join them with newlines.
 - **The markers become tokens.** rouge-score's tokenizer lowercases and drops non-alphanumerics, so `<BOQ>`/`<EOQ>` become the tokens `boq`/`eoq`. These shared tokens inflate overlap a little for every pair.
@@ -30,7 +32,9 @@
 
 **The ranking doesn't match our judgment.** Manually, all three sets in each triplet are about equally good: full coverage, no bad question. The metrics' order reflects *how close the wording is to ours*, not quality.
 
-None of the three variants tracks our judgment better on these triplets. Truly worse sets do exist, e.g. id 50 (1/3 coverage) and id 91 (a garbled question), but they land mid-table (R-L 0.39 and 0.51). R-2 is the most wording-sensitive: one changed word breaks two bigrams. R-W punishes broken runs even more. R-L is the most tolerant.
+None of the three variants tracks our judgment better on these triplets.
+
+**ROUGE is not unrelated to quality, though.** Across all 20 pairs, per-pair F correlates moderately with our gold-fact coverage (`gold_covered / n_gold`, from Part 7): Spearman ρ = 0.40 for R-2 and 0.50 for R-L and R-W, rising to 0.58 when using recall. All three non-exhaustive sets sit in the bottom five by R-L: id 50 (0.388), id 91 (0.508) and id 65 (0.513). The failure is that fully covered but reworded sets sit right next to them (id 70 at 0.386, id 55 at 0.476), so a low score can't tell "missing facts" from "different wording". R-2 is the most wording-sensitive: one changed word breaks two bigrams. R-W punishes broken runs even more. R-L is the most tolerant.
 
 **If we had to pick one: ROUGE-L,** applied set-wise (see below). LCS tolerates insertions such as the LLM's longer questions, and it's the easiest to interpret.
 

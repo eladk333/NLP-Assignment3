@@ -1,5 +1,7 @@
 # Part 8: Wrap-up (draft for the report's last chapter)
 
+> Draft written by Claude. The "human" numbers come from the **draft** Part 7 labels, which still need your review. Rerun `part7/manual_eval.py summarize` after correcting them and update the numbers here.
+
 ## The process in one paragraph
 - **Part 1:** we annotated 20 pairs by hand, 45 questions (2.25 per pair).
 - **Part 2:** Qwen4-35B-A3B (FP8, no reasoning) generated questions for all 100 pairs. We compared four prompts, and the best one has the model list the facts involving the span, then write one question per fact (2.46 q/pair).
@@ -19,7 +21,7 @@
 | Human: CONSISTENT / good / gold-fact coverage | 97.4% / 87.2% / 40 of 45 |
 
 ## Correlations and lessons
-- **ROUGE is weakly related to quality here.** The lowest-ROUGE pairs (ids 55, 70) are perfect sets worded differently from ours. Genuinely incomplete sets (ids 50, 91) land mid-table. ROUGE measures closeness to one human wording.
+- **ROUGE tracks coverage only moderately** (Spearman ρ ≈ 0.5 between per-pair R-L F and gold-fact coverage). The non-exhaustive sets (ids 50, 91, 65) are all in the bottom five. But perfect sets that are merely worded differently (ids 70, 55) sit right beside them, so a single score can't separate the two. ROUGE measures closeness to one human wording.
 - **Validation, judge and human agree on answer-correctness** (96–100%). They only differ on a handful of edge cases, and those edge cases are where the methods differ in kind:
   - Validation *does* the task, so it catches id 85 ("Whose estate was Nohant?"), which the judge approves.
   - The judge *reads* the question, so it flags ambiguity (id 91) that validation passes.
@@ -40,7 +42,7 @@
 - **What it can measure well:** surface properties that need no knowledge beyond the text, such as fluency and "does the text answer this with X". For these it is cheap, consistent, and agreed with us ~97% on answerability.
 - **Where it is weak:**
   - **Shared blind spots.** The model that misread id 85 also approves it when judging, so it repeats its own mistake.
-  - **Leniency.** Fluency was 97% "perfect" by the judge vs. 85% by us.
+  - **Leniency.** On the same 39 questions, fluency was 94.9% "perfect" by the judge vs. 84.6% by us.
   - **Label/explanation inconsistency** without reasoning.
   - **No view of what's missing.** Exhaustiveness and coverage need a reference or a human.
 - **When it's a good idea:**

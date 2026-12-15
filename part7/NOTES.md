@@ -2,6 +2,8 @@
 
 > **The judgments in `manual_eval.json` are a DRAFT filled in by Claude**, like part 1's draft. Review them and correct them before submission. Then rerun `python part7/manual_eval.py summarize` to regenerate `summary.md` and `manual_vs_llm.png`.
 
+> **Anchoring caveat:** the draft labels were made with the LLM judge's labels shown next to each question. The human–judge agreement below is therefore inflated, and it should be redone blind when you review.
+
 ## Procedure
 - `python part7/manual_eval.py init` builds the worksheet `manual_eval.json` for the 20 gold pairs. Each pair has its text, our gold questions, and every generated question with empty fields.
 - **Per question:**
